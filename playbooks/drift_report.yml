@@ -1,0 +1,54 @@
+- name: Compare desired server configs with current running configs
+  hosts: all
+  gather_facts: false
+  vars:
+    candidate_path: "{{ candidate_dir }}/{{ inventory_hostname }}.cfg"
+    running_path: "{{ mock_server_dir }}/{{ inventory_hostname }}/running.cfg"
+  tasks:
+    - name: Ensure candidate directory exists
+      ansible.builtin.file:
+        path: "{{ candidate_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Render candidate config
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../templates/api_server_config.j2"
+        dest: "{{ candidate_path }}"
+        mode: "0644"
+
+    - name: Check whether a running config exists
+      ansible.builtin.stat:
+        path: "{{ running_path }}"
+      register: running_config
+
+    - name: Report missing running config
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} has no running config yet"
+      when: not running_config.stat.exists
+
+    - name: Compare running config with candidate config
+      ansible.builtin.command:
+        argv:
+          - diff
+          - -u
+          - "{{ running_path }}"
+          - "{{ candidate_path }}"
+      register: diff_result
+      changed_when: diff_result.rc == 1
+      failed_when: diff_result.rc > 1
+      when: running_config.stat.exists
+
+    - name: Report in-sync server
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} is in sync"
+      when:
+        - running_config.stat.exists
+        - diff_result.rc == 0
+
+    - name: Report drift details
+      ansible.builtin.debug:
+        var: diff_result.stdout_lines
+      when:
+        - running_config.stat.exists
+        - diff_result.rc == 1

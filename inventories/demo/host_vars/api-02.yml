@@ -1,0 +1,4 @@
+server:
+  role: "api"
+  private_ip: "10.20.0.12"
+  availability_zone: "apne1-c"

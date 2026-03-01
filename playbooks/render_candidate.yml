@@ -1,0 +1,19 @@
+- name: Render candidate configurations from the source of truth
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Ensure candidate directory exists
+      ansible.builtin.file:
+        path: "{{ candidate_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Render candidate config per server
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../templates/api_server_config.j2"
+        dest: "{{ candidate_dir }}/{{ inventory_hostname }}.cfg"
+        mode: "0644"
+
+    - name: Show rendered file path
+      ansible.builtin.debug:
+        msg: "candidate={{ candidate_dir }}/{{ inventory_hostname }}.cfg"

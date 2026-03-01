@@ -1,0 +1,49 @@
+- name: Roll out the repository configuration to mock servers
+  hosts: all
+  gather_facts: false
+  vars:
+    running_path: "{{ mock_server_dir }}/{{ inventory_hostname }}/running.cfg"
+    backup_path: "{{ backup_dir }}/{{ inventory_hostname }}-{{ change_record.ticket_id }}.cfg"
+  tasks:
+    - name: Ensure mock server directory exists
+      ansible.builtin.file:
+        path: "{{ mock_server_dir }}/{{ inventory_hostname }}"
+        state: directory
+        mode: "0755"
+
+    - name: Ensure backup directory exists
+      ansible.builtin.file:
+        path: "{{ backup_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Check whether a running config exists
+      ansible.builtin.stat:
+        path: "{{ running_path }}"
+      register: running_config
+
+    - name: Back up current running config
+      ansible.builtin.copy:
+        src: "{{ running_path }}"
+        dest: "{{ backup_path }}"
+        remote_src: true
+        mode: "0644"
+      when:
+        - running_config.stat.exists
+        - not ansible_check_mode
+
+    - name: Apply managed config
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../templates/api_server_config.j2"
+        dest: "{{ running_path }}"
+        mode: "0644"
+
+    - name: Append deployment log entry
+      ansible.builtin.lineinfile:
+        path: "{{ playbook_dir }}/../artifacts/deploy_history.log"
+        create: true
+        line: "{{ change_record.approved_at }} | {{ change_record.ticket_id }} | targets={{ ansible_play_hosts_all | join(',') }}"
+        insertafter: EOF
+      run_once: true
+      delegate_to: localhost
+      when: not ansible_check_mode

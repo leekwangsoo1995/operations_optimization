@@ -1,0 +1,24 @@
+service_defaults:
+  app_name: "order-api"
+  # API応答のタイムアウト。
+  request_timeout_ms: 1000
+  # アプリの待受ポート。
+  listen_port: 8080
+  # ワーカープロセス数。
+  worker_processes: 4
+  # 同時接続数の上限。
+  max_connections: 300
+  # 1秒あたりのリクエスト上限。
+  rate_limit_rps: 200
+  log_level: "info"
+  healthcheck_path: "/health"
+
+governance:
+  config_owner: "プラットフォーム運用"
+  deployment_window: "日曜 02:00-03:00 JST"
+
+change_record:
+  ticket_id: "TICKET-1411"
+  requested_by: "アプリ運用担当"
+  reason: "注文APIの標準設定に統一"
+  approved_at: "2026-02-27 18:30 JST"
